@@ -6,8 +6,8 @@
 - [x] **Step 3:** Setup backend environment (`.env` for API keys, `requirements.txt`).
 - [x] **Step 4:** Implement basic Camera preview in Flutter (`camera` package).
 - [x] **Step 5:** Add a simple capture button in the Flutter UI.
-- [ ] **Step 6:** Implement a dummy `POST /api/analyze` endpoint in FastAPI.
-- [ ] **Step 7:** Connect Flutter to the FastAPI backend to successfully upload an image frame.
+- [x] **Step 6:** Implement a dummy `POST /api/analyze` endpoint in FastAPI.
+- [x] **Step 7:** Connect Flutter to the FastAPI backend to successfully upload an image frame.
 
 ## Phase 2 — AI Vision & Scene Understanding
 - [ ] **Step 1:** Integrate OpenAI API (or another vision model) in the backend.
