@@ -17,8 +17,8 @@
 - [x] **Step 5:** Update the `POST /api/analyze` endpoint to return the prioritized text description.
 
 ## Phase 3 — Audio Output (Text-to-Speech)
-- [ ] **Step 1:** Integrate a Text-to-Speech (TTS) service in the backend (e.g., Gemini TTS) or directly on the device using `flutter_tts`.
-- [ ] **Step 2:** Create the `POST /api/text-to-speech` endpoint (if handled by backend).
+- [x] **Step 1:** Integrate a Text-to-Speech (TTS) service in the backend (e.g., Gemini TTS) or directly on the device using `flutter_tts`.
+- [x] **Step 2:** Create the `POST /api/text-to-speech` endpoint (if handled by backend).
 - [ ] **Step 3:** Implement audio playback in the Flutter app using `just_audio`.
 - [ ] **Step 4:** Achieve the first end-to-end milestone: **Point Camera → Capture → AI Analyzes → Phone Speaks Result**.
 

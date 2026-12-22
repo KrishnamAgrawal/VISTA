@@ -96,3 +96,35 @@ def test_analyze_image_handles_config_and_upstream_errors():
         resp = client.post("/api/analyze", files={"file": ("img.jpg", b"abc", "image/jpeg")})
     assert resp.status_code == 502
     assert "Vision analysis failed" in resp.json()["detail"]
+
+
+def test_text_to_speech_returns_audio_bytes():
+    fake_wav = b"RIFF\x24\x00\x00\x00WAVEfmt "
+    with patch("app.main.synthesize_speech", return_value=(fake_wav, "audio/wav")) as mock_tts:
+        resp = client.post(
+            "/api/text-to-speech",
+            json={"text": "Chair on your left.", "voice": "Kore", "style": "calm"},
+        )
+
+    assert resp.status_code == 200
+    assert resp.headers["content-type"] == "audio/wav"
+    assert resp.content == fake_wav
+    mock_tts.assert_called_once_with("Chair on your left.", voice="Kore", style="calm")
+
+
+def test_text_to_speech_rejects_empty_text():
+    resp = client.post("/api/text-to-speech", json={"text": "   "})
+    assert resp.status_code == 400
+    assert "empty" in resp.json()["detail"].lower()
+
+
+def test_text_to_speech_handles_config_and_upstream_errors():
+    with patch("app.main.synthesize_speech", side_effect=ValueError("GEMINI_API_KEY is not configured.")):
+        resp = client.post("/api/text-to-speech", json={"text": "Hello."})
+    assert resp.status_code == 500
+    assert "GEMINI_API_KEY" in resp.json()["detail"]
+
+    with patch("app.main.synthesize_speech", side_effect=RuntimeError("no audio")):
+        resp = client.post("/api/text-to-speech", json={"text": "Hello."})
+    assert resp.status_code == 502
+    assert "Text-to-speech failed" in resp.json()["detail"]

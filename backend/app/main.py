@@ -1,11 +1,13 @@
 import mimetypes
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import Response
 from google.genai.errors import APIError
 from pydantic import BaseModel, Field
 
 from app.description import generate_prioritized_description
 from app.priority import PrioritizedObject, prioritize_scene
+from app.tts import synthesize_speech
 from app.vision import analyze_scene
 
 app = FastAPI(title="VISTA Backend API")
@@ -17,6 +19,12 @@ class AnalyzeResponse(BaseModel):
     objects: list[PrioritizedObject] = Field(default_factory=list)
     text_detected: list[str] = Field(default_factory=list)
     scene_uncertainty: bool
+
+
+class TextToSpeechRequest(BaseModel):
+    text: str
+    voice: str | None = None
+    style: str | None = None
 
 
 def _resolve_image_content_type(file: UploadFile) -> str:
@@ -70,3 +78,26 @@ async def analyze_image(file: UploadFile = File(...)):
         text_detected=scene.text_detected,
         scene_uncertainty=scene.scene_uncertainty,
     )
+
+
+@app.post("/api/text-to-speech")
+async def text_to_speech(payload: TextToSpeechRequest):
+    if not payload.text.strip():
+        raise HTTPException(status_code=400, detail="Text must not be empty.")
+
+    try:
+        audio_bytes, mime_type = await run_in_threadpool(
+            synthesize_speech,
+            payload.text,
+            voice=payload.voice,
+            style=payload.style,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    except (RuntimeError, APIError) as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Text-to-speech failed: {exc}",
+        ) from exc
+
+    return Response(content=audio_bytes, media_type=mime_type)
