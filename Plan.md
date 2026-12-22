@@ -12,9 +12,9 @@
 ## Phase 2 — AI Vision & Scene Understanding
 - [x] **Step 1:** Integrate Gemini API (`google-genai`) in the backend.
 - [x] **Step 2:** Write the prompt for Scene Understanding to output structured JSON.
-- [ ] **Step 3:** Implement the **Priority Engine** algorithm (`Priority = Safety*0.4 + Relevance*0.3 + Proximity*0.15 + Confidence*0.15`).
-- [ ] **Step 4:** Generate a short, prioritized text description from the Priority Engine.
-- [ ] **Step 5:** Update the `POST /api/analyze` endpoint to return the prioritized text description.
+- [x] **Step 3:** Implement the **Priority Engine** algorithm (`Priority = Safety*0.4 + Relevance*0.3 + Proximity*0.15 + Confidence*0.15`).
+- [x] **Step 4:** Generate a short, prioritized text description from the Priority Engine.
+- [x] **Step 5:** Update the `POST /api/analyze` endpoint to return the prioritized text description.
 
 ## Phase 3 — Audio Output (Text-to-Speech)
 - [ ] **Step 1:** Integrate a Text-to-Speech (TTS) service in the backend (e.g., Gemini TTS) or directly on the device using `flutter_tts`.
