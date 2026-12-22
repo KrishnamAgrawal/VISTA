@@ -10,14 +10,14 @@
 - [x] **Step 7:** Connect Flutter to the FastAPI backend to successfully upload an image frame.
 
 ## Phase 2 — AI Vision & Scene Understanding
-- [ ] **Step 1:** Integrate OpenAI API (or another vision model) in the backend.
-- [ ] **Step 2:** Write the prompt for Scene Understanding to output structured JSON.
+- [x] **Step 1:** Integrate Gemini API (`google-genai`) in the backend.
+- [x] **Step 2:** Write the prompt for Scene Understanding to output structured JSON.
 - [ ] **Step 3:** Implement the **Priority Engine** algorithm (`Priority = Safety*0.4 + Relevance*0.3 + Proximity*0.15 + Confidence*0.15`).
 - [ ] **Step 4:** Generate a short, prioritized text description from the Priority Engine.
 - [ ] **Step 5:** Update the `POST /api/analyze` endpoint to return the prioritized text description.
 
 ## Phase 3 — Audio Output (Text-to-Speech)
-- [ ] **Step 1:** Integrate a Text-to-Speech (TTS) service in the backend (e.g., OpenAI TTS) or directly on the device using `flutter_tts`.
+- [ ] **Step 1:** Integrate a Text-to-Speech (TTS) service in the backend (e.g., Gemini TTS) or directly on the device using `flutter_tts`.
 - [ ] **Step 2:** Create the `POST /api/text-to-speech` endpoint (if handled by backend).
 - [ ] **Step 3:** Implement audio playback in the Flutter app using `just_audio`.
 - [ ] **Step 4:** Achieve the first end-to-end milestone: **Point Camera → Capture → AI Analyzes → Phone Speaks Result**.

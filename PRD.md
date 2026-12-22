@@ -72,7 +72,7 @@ VISTA answers the crucial question: *"What do I need to know about what is in fr
   - `POST /api/describe` - Unified smart description.
 
 ### 5.3. AI Stack
-- **Vision/Multimodal:** OpenAI Responses API (or similar multimodal LLM) for Scene Understanding.
+- **Vision/Multimodal:** Gemini API (`google-genai` SDK, default `gemini-3.5-flash-lite`) for Scene Understanding.
 - **Speech-to-Text:** Whisper or on-device STT.
 - **Text-to-Speech:** OpenAI `/v1/audio/speech` or native device TTS.
 
