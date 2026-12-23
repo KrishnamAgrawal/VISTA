@@ -1,14 +1,24 @@
 import 'dart:convert';
-import 'dart:io';
+
 import 'package:camera/camera.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import 'audio_service.dart';
+
 class CameraScreen extends StatefulWidget {
   final CameraDescription camera;
+  final AudioService? audioService;
+  final http.Client? httpClient;
+  final String? baseUrl;
 
-  const CameraScreen({super.key, required this.camera});
+  const CameraScreen({
+    super.key,
+    required this.camera,
+    this.audioService,
+    this.httpClient,
+    this.baseUrl,
+  });
 
   @override
   State<CameraScreen> createState() => _CameraScreenState();
@@ -17,12 +27,25 @@ class CameraScreen extends StatefulWidget {
 class _CameraScreenState extends State<CameraScreen> {
   late CameraController _controller;
   late Future<void> _initializeControllerFuture;
+  late AudioService _audioService;
+  late bool _ownsAudioService;
+  late http.Client _httpClient;
+  late bool _ownsHttpClient;
+  late String _baseUrl;
+
   bool _isUploading = false;
+  bool _isSpeaking = false;
   String? _analysisResult;
 
   @override
   void initState() {
     super.initState();
+    _baseUrl = widget.baseUrl ?? AudioService.defaultBaseUrl();
+    _ownsAudioService = widget.audioService == null;
+    _audioService = widget.audioService ?? AudioService(baseUrl: _baseUrl);
+    _ownsHttpClient = widget.httpClient == null;
+    _httpClient = widget.httpClient ?? http.Client();
+
     _controller = CameraController(
       widget.camera,
       ResolutionPreset.medium,
@@ -33,6 +56,12 @@ class _CameraScreenState extends State<CameraScreen> {
   @override
   void dispose() {
     _controller.dispose();
+    if (_ownsAudioService) {
+      _audioService.dispose();
+    }
+    if (_ownsHttpClient) {
+      _httpClient.close();
+    }
     super.dispose();
   }
 
@@ -45,33 +74,58 @@ class _CameraScreenState extends State<CameraScreen> {
 
       setState(() {
         _isUploading = true;
+        _isSpeaking = false;
         _analysisResult = null;
       });
 
-      // API call to backend
-      // Determine the URL based on platform. Defaulting to 10.0.2.2 for Android emulator.
-      String backendUrl = 'http://127.0.0.1:8000/api/analyze';
-      if (!kIsWeb && Platform.isAndroid) {
-        backendUrl = 'http://10.0.2.2:8000/api/analyze';
-      }
+      final backendUrl = '$_baseUrl/api/analyze';
+      final imageBytes = await image.readAsBytes();
+      final request = http.MultipartRequest('POST', Uri.parse(backendUrl));
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'file',
+          imageBytes,
+          filename: image.name.isNotEmpty ? image.name : 'capture.jpg',
+        ),
+      );
 
-      var request = http.MultipartRequest('POST', Uri.parse(backendUrl));
-      request.files.add(await http.MultipartFile.fromPath('file', image.path));
-
-      var response = await request.send();
-      var responseData = await response.stream.bytesToString();
+      final streamedResponse = await _httpClient.send(request);
+      final responseData = await streamedResponse.stream.bytesToString();
 
       if (!mounted) return;
 
-      if (response.statusCode == 200) {
-        final decoded = json.decode(responseData);
-        setState(() {
-          _analysisResult = "${decoded['description']} (Priority: ${decoded['priority']})";
-        });
-      } else {
+      if (streamedResponse.statusCode != 200) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to analyze image: ${response.statusCode}')),
+          SnackBar(
+            content: Text(
+              'Failed to analyze image: ${streamedResponse.statusCode}',
+            ),
+          ),
         );
+        return;
+      }
+
+      final decoded = json.decode(responseData) as Map<String, dynamic>;
+      final description = (decoded['description'] ?? '').toString().trim();
+      final priority = decoded['priority'];
+
+      setState(() {
+        _analysisResult = '$description (Priority: $priority)';
+      });
+
+      if (description.isNotEmpty) {
+        setState(() {
+          _isSpeaking = true;
+        });
+        try {
+          await _audioService.speakText(description);
+        } catch (audioError) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Audio playback failed: $audioError')),
+          );
+          debugPrint('Audio playback error: $audioError');
+        }
       }
     } catch (e) {
       if (!mounted) return;
@@ -83,6 +137,7 @@ class _CameraScreenState extends State<CameraScreen> {
       if (mounted) {
         setState(() {
           _isUploading = false;
+          _isSpeaking = false;
         });
       }
     }
@@ -108,13 +163,13 @@ class _CameraScreenState extends State<CameraScreen> {
               }
             },
           ),
-          if (_isUploading)
+          if (_isUploading && !_isSpeaking)
             const Center(
               child: CircularProgressIndicator(),
             ),
           if (_analysisResult != null)
             Positioned(
-              bottom: 100,
+              bottom: 112,
               left: 20,
               right: 20,
               child: Container(
@@ -123,10 +178,29 @@ class _CameraScreenState extends State<CameraScreen> {
                   color: Colors.black87,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Text(
-                  _analysisResult!,
-                  style: const TextStyle(color: Colors.white, fontSize: 16),
-                  textAlign: TextAlign.center,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _analysisResult!,
+                      style: const TextStyle(color: Colors.white, fontSize: 16),
+                      textAlign: TextAlign.center,
+                    ),
+                    if (_isSpeaking) ...[
+                      const SizedBox(height: 8),
+                      const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.volume_up, color: Colors.white70, size: 18),
+                          SizedBox(width: 6),
+                          Text(
+                            'Speaking...',
+                            style: TextStyle(color: Colors.white70, fontSize: 13),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ),
